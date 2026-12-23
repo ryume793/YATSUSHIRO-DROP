@@ -11,7 +11,14 @@
 <meta name="theme-color" content="#fff3cc">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;padding:0;overscroll-behavior:none}
+html,body{margin:0;padding:0;overscroll-behavior:none;touch-action:manipulation;-webkit-text-size-adjust:100%}
+/* 操作中のダブルタップ／ピンチ拡大防止(iOS Safariはuser-scalableを無視するため)。
+   ゲーム・タイトル画面はジェスチャをブラウザに渡さない。シート内だけ縦スクロール可。 */
+#screen-home,#screen-game,#gate,#banner{touch-action:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+#screen-lobby{touch-action:none} /* 招待リンクの文字選択は残す */
+button,a{touch-action:manipulation}
+.sheet{touch-action:pan-y}
+.sheet input{touch-action:manipulation;-webkit-touch-callout:default;user-select:text;-webkit-user-select:text}
 body{font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;color:#3a2e1e;background-color:#fff6da;
  background-image:radial-gradient(rgba(240,131,0,.20) 4px,transparent 4.6px),radial-gradient(rgba(224,51,39,.16) 4px,transparent 4.6px),radial-gradient(rgba(87,173,56,.18) 4px,transparent 4.6px);
  background-size:96px 96px;background-position:0 0,34px 52px,66px 18px;min-height:100svh}
@@ -490,6 +497,16 @@ body.versus #scorePill{display:none}
 </script>
 <script>
 'use strict';
+/* 拡大防止: iOS Safariのピンチ(gesture*)と複数指touchmoveを止める。
+   単指の操作・クリック・シートの縦スクロールには触れない。 */
+['gesturestart','gesturechange','gestureend'].forEach(t=>
+  document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
+document.addEventListener('touchmove',e=>{
+  if(e.touches.length>1) e.preventDefault();
+},{passive:false});
+document.addEventListener('dblclick',e=>{
+  if(!e.target.closest||!e.target.closest('input')) e.preventDefault(); // 入力欄の単語選択は残す
+},{passive:false});
 const L = window.YDLogic;
 const TARGET_COINS = 50;   // 対戦: 先にこれだけコインを集めたら勝ち
 const REACH_COINS = TARGET_COINS - 10; // リーチ表示はあと10枚以内
