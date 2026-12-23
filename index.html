@@ -521,12 +521,12 @@ const AudioSys = {
   init(){
     if (this.ctx) { if (this.ctx.state!=='running') this.ctx.resume().catch(()=>{}); return; }
     try { this.ctx = new (window.AudioContext||window.webkitAudioContext)(); } catch(e){}
-    const mk=(base)=>{ const a=new Audio(); a.loop=true; a.preload='auto';
-      const s1=document.createElement('source'); s1.src=base+'.ogg'; s1.type='audio/ogg';
-      const s2=document.createElement('source'); s2.src=base+'.mp3'; s2.type='audio/mpeg';
+    const mk=(base,ver)=>{ const a=new Audio(); a.loop=true; a.preload='auto';
+      const s1=document.createElement('source'); s1.src=base+'.ogg'+(ver||''); s1.type='audio/ogg';
+      const s2=document.createElement('source'); s2.src=base+'.mp3'+(ver||''); s2.type='audio/mpeg';
       a.append(s1,s2); a.volume=0.55; return a; };
     this.titleEl = mk('bgm-title98-loop');
-    this.gameEl = mk('bgm-game92-loop');
+    this.gameEl = mk('bgm-game92-loop','?v=20261223xylo'); // 木琴版
     this.gameEl.preservesPitch=false; this.gameEl.mozPreservesPitch=false; this.gameEl.webkitPreservesPitch=false;
     this.gameEl.playbackRate=1.06; // 92BPM原曲アレンジを約98BPMに
   },
