@@ -526,9 +526,9 @@ const AudioSys = {
       const s2=document.createElement('source'); s2.src=base+'.mp3'+(ver||''); s2.type='audio/mpeg';
       a.append(s1,s2); a.volume=0.55; return a; };
     this.titleEl = mk('bgm-title98-loop');
-    this.gameEl = mk('bgm-game92-loop','?v=20261223xylo'); // 木琴版
+    this.gameEl = mk('bgm-game92-loop','?v=20261223marimba'); // マリンバ版86BPM（ファイル名は旧来のまま）
     this.gameEl.preservesPitch=false; this.gameEl.mozPreservesPitch=false; this.gameEl.webkitPreservesPitch=false;
-    this.gameEl.playbackRate=1.06; // 92BPM原曲アレンジを約98BPMに
+    this.gameEl.playbackRate=1.0; // 86BPMマリンバ版そのまま（通常速度）
   },
   playScene(scene){
     this.scene=scene; if(!this.titleEl) return;
@@ -540,7 +540,7 @@ const AudioSys = {
   },
   // menu / background: stop BGM without forgetting the scene, resume on return
   setSuspended(v){ this.suspended=v; this.playScene(this.scene); },
-  setRate(r){ if(this.gameEl) this.gameEl.playbackRate=Math.min(1.45,Math.max(1.0,r)); },
+  setRate(r){ if(this.gameEl) this.gameEl.playbackRate=Math.min(1.12,Math.max(1.0,r)); }, // 上限1.12（86→約96BPM）
   toggle(){ this.on=!this.on; store.set('yd_sound', this.on?'1':'0'); this.playScene(this.scene); updateSoundBtn(); },
   se(kind, chain){
     if(!this.on || !this.ctx) return;
@@ -867,14 +867,14 @@ const Game={
     $('modeTitle').textContent = mode==='solo'?'ひとり':mode==='cpu'?'CPU対戦':'オンライン対戦';
     showScreen('game'); resizeBoard(true);
     $('rematchBtn').disabled=false;
-    AudioSys.setSuspended(false); AudioSys.playScene('game'); AudioSys.setRate(1.06);
+    AudioSys.setSuspended(false); AudioSys.playScene('game'); AudioSys.setRate(1.0);
     this.running=true; this.lastTs=performance.now();
     cancelAnimationFrame(this.raf); this.loop(this.lastTs);
     drawNext(); this.updateHud();
   },
   onPlayerEvent(kind,chain){
     if(kind==='lock') AudioSys.se('lock');
-    else if(kind==='vanish'){ AudioSys.se('vanish',chain); AudioSys.setRate(1.06+Math.min(0.19,(chain-1)*0.06)); this.checkRace(); }
+    else if(kind==='vanish'){ AudioSys.se('vanish',chain); AudioSys.setRate(1.0+Math.min(0.07,(chain-1)*0.02)); this.checkRace(); }
     else if(kind==='spawn'||kind==='resolved'){ drawNext(); }
     this.updateHud();
   },
@@ -943,8 +943,8 @@ const Game={
       if(this.cpu && !this.over) this.cpu.update(dt);
       // danger / reach rate
       const h=L.heightOf(this.player.board);
-      const reach=(this.reachMe||this.reachOpp)?0.05:0;
-      if(this.player.state!=='resolve') AudioSys.setRate(1.06+(h>=9?0.1:h>=7?0.05:0)+reach);
+      const reach=(this.reachMe||this.reachOpp)?0.03:0;
+      if(this.player.state!=='resolve') AudioSys.setRate(1.0+(h>=9?0.06:h>=7?0.03:0)+reach);
       if(this.mode==='online') Net.maybeSendState(ts);
     }
     drawBoard($('board'),this.player,{badges:true});
