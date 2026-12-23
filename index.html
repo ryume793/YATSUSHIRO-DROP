@@ -53,7 +53,7 @@ footer{text-align:center;font-size:12px;color:#8a7a5c;line-height:1.9;margin-top
 footer a{color:#b35c14}
 #playCount{font-weight:bold;color:#7a5c1e}
 /* game */
-#topbar{display:flex;align-items:center;gap:8px;margin:2px 0 8px}
+#topbar{display:flex;align-items:center;gap:8px;margin:2px 0 8px;flex-wrap:wrap}
 #topbar .ttl{font-size:19px;font-weight:900;color:#b35c14;flex:1;white-space:nowrap}
 .pill{background:#fffef9;border:2px solid #e8dcc0;border-radius:999px;padding:4px 12px;font-size:15px;font-weight:900;white-space:nowrap}
 .iconbtn{width:44px;height:44px;border-radius:50%;background:#fffef9;border:2.5px solid #f08300;font-size:20px;box-shadow:0 3px 0 rgba(240,131,0,.4);flex:none}
@@ -65,7 +65,19 @@ canvas.board{display:block;background:linear-gradient(180deg,#fffdf4,#fdf3d8);bo
 .sideBox .cap{font-size:11px;font-weight:900;color:#8a7a5c;letter-spacing:1px}
 #oppWrap .cap{font-size:12px}
 canvas.mini{width:100%;display:block;border-radius:8px;background:#fdf3d8}
-#ojamaQueue{font-size:15px;min-height:20px;font-weight:900;color:#8a5a2b}
+#raceBar{display:none}
+body.versus #raceBar{display:flex;flex-direction:column;gap:4px;flex-basis:100%;order:5;background:#fffef9;border:2.5px solid #e8b23a;border-radius:14px;padding:6px 10px}
+body.versus #scorePill{display:none}
+.raceRow{display:flex;align-items:center;gap:8px;font-weight:900}
+.raceRow .who{font-size:13px;color:#7a5c1e;width:78px;flex:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.raceRow .num{font-size:21px;white-space:nowrap}
+.raceRow .bar{flex:1;height:14px;background:#f3e6c3;border-radius:999px;overflow:hidden}
+.raceRow .fill{height:100%;width:0%;border-radius:999px;background:linear-gradient(90deg,#ffd93b,#f08300);transition:width .3s}
+.raceRow.opp .fill{background:linear-gradient(90deg,#b5e39a,#57ad38)}
+.raceRow .reachTag{display:none;color:#fff;background:#e03327;border-radius:999px;padding:1px 9px;font-size:13px;white-space:nowrap}
+.raceRow.reach .reachTag{display:inline-block;animation:reachPulse .55s ease-in-out infinite alternate}
+.raceRow.reach .num{color:#e03327}
+@keyframes reachPulse{from{transform:scale(1)}to{transform:scale(1.14)}}
 #controls{display:flex;gap:8px;margin-top:10px}
 #controls button{flex:1;height:58px;font-size:26px;border-radius:16px;background:#fffef9;border:3px solid #f08300;color:#b35c14;box-shadow:0 4px 0 rgba(240,131,0,.45);touch-action:none;user-select:none;-webkit-user-select:none}
 #controls button:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(240,131,0,.45)}
@@ -78,11 +90,12 @@ canvas.mini{width:100%;display:block;border-radius:8px;background:#fdf3d8}
 .sheetHead button{width:auto;padding:8px 14px;font-size:14px;background:#f0e6cd;color:#6b5836;border-radius:10px}
 #toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(58,46,30,.92);color:#fff;font-weight:bold;font-size:15px;padding:10px 18px;border-radius:999px;z-index:80;opacity:0;pointer-events:none;transition:opacity .25s;white-space:nowrap}
 @media (max-height:600px){h1{font-size:27px}.hero{height:76px}.hcard{width:48px;height:68px;font-size:30px}}
-@media (max-height:640px){#side{width:76px}.sideBox{padding:3px}.sideBox .cap{font-size:10px}#oppWrap .cap{font-size:9px;white-space:nowrap;overflow:hidden}.hint{display:none}}
+@media (max-height:640px){#app{padding-top:6px;padding-bottom:calc(6px + env(safe-area-inset-bottom))}#topbar{margin-bottom:4px;row-gap:6px}#controls{margin-top:6px}#controls button{height:44px}.iconbtn{width:40px;height:40px}body.versus #raceBar{padding:4px 8px;gap:2px}.raceRow .num{font-size:17px}.raceRow .who{font-size:12px;width:68px}.raceRow .bar{height:11px}#side{width:76px}.sideBox{padding:3px}.sideBox .cap{font-size:10px}#oppWrap .cap{font-size:9px;white-space:nowrap;overflow:hidden}.hint{display:none}}
 @media (max-height:520px){
   #app{padding-top:6px;padding-bottom:8px}
   #screen-game{display:grid;grid-template-columns:auto 68px;column-gap:8px;justify-content:center}
-  #topbar{grid-column:1/-1;margin-bottom:4px}
+  #topbar{grid-column:1/-1;margin-bottom:4px;flex-wrap:nowrap}
+  #topbar .ttl{min-width:0;overflow:hidden;text-overflow:ellipsis}
   #controls{flex-direction:column;margin-top:0}
   #controls button{height:auto}
   .hint{display:none}
@@ -90,7 +103,12 @@ canvas.mini{width:100%;display:block;border-radius:8px;background:#fdf3d8}
   .sideBox{padding:2px}
   .sideBox .cap{font-size:9px;line-height:1.15}
   #oppWrap .cap{font-size:9px;white-space:nowrap;overflow:hidden}
-  #ojamaQueue{font-size:12px;min-height:16px}
+  body.versus #modeTitle{display:none}
+  body.versus #raceBar{flex-basis:auto;flex:1;min-width:0;order:0;flex-direction:row;gap:12px;padding:4px 10px}
+  .raceRow{flex:1;min-width:0}
+  .raceRow .who{width:auto;max-width:68px;flex:0 1 auto}
+  .raceRow .bar{min-width:0}
+  .raceRow .num{font-size:17px}
 }
 </style>
 </head>
@@ -126,7 +144,7 @@ canvas.mini{width:100%;display:block;border-radius:8px;background:#fdf3d8}
       <b>あそびかた</b><br>
       カード2枚が落ちてくる。同じ色でつながった群が<b>合計10の役に分け切れたら</b>消える（余りがあると消えない！群の合計バッジを見てね）。<br>
       🍅5・5＝コイン2枚／🌿🍅🍊同じ数字3色＝コイン1枚／1色で合計10＝コイン1枚<br>
-      対戦ではコインと連鎖で「どろだんご」を送り合う。次は数字まで、その次は<b>色だけ</b>見えるよ。
+      対戦は<b>先に🪙50枚</b>集めた方の勝ち！盤が詰まったら、その時点でコインの多い方の勝ち。次は数字まで、その先3組は<b>色だけ</b>見えるよ。
     </div>
     <footer>
       <div id="playCount"></div>
@@ -157,6 +175,10 @@ canvas.mini{width:100%;display:block;border-radius:8px;background:#fdf3d8}
     <div id="topbar">
       <div class="ttl" id="modeTitle">ひとり</div>
       <div class="pill" id="scorePill">🪙0</div>
+      <div id="raceBar">
+        <div class="raceRow" id="raceMe"><span class="who">あなた</span><span class="num" id="raceMeNum">🪙0/50</span><div class="bar"><div class="fill" id="raceMeFill"></div></div><span class="reachTag">リーチ！</span></div>
+        <div class="raceRow opp" id="raceOpp"><span class="who" id="raceOppName">あいて</span><span class="num" id="raceOppNum">🪙0/50</span><div class="bar"><div class="fill" id="raceOppFill"></div></div><span class="reachTag">リーチ！</span></div>
+      </div>
       <button class="iconbtn" id="soundBtn" aria-label="音">🔊</button>
       <button class="iconbtn" id="menuBtn" aria-label="メニュー">≡</button>
     </div>
@@ -169,9 +191,7 @@ canvas.mini{width:100%;display:block;border-radius:8px;background:#fdf3d8}
         </div>
       </div>
       <div id="side">
-        <div class="sideBox"><div class="cap">つぎ</div><canvas class="mini" id="nextCv" width="92" height="92"></canvas></div>
-        <div class="sideBox"><div class="cap">そのつぎ<br>（色だけ）</div><canvas class="mini" id="next2Cv" width="92" height="46"></canvas></div>
-        <div class="sideBox" id="ojamaBox"><div class="cap">どろだんご</div><div id="ojamaQueue">－</div></div>
+        <div class="sideBox"><div class="cap">つぎ</div><canvas class="mini" id="nextCv" width="92" height="196"></canvas></div>
         <div class="sideBox hidden" id="oppWrap"><div class="cap" id="oppName">あいて</div><canvas class="mini" id="oppCv" width="92" height="184"></canvas></div>
       </div>
     </div>
@@ -191,7 +211,7 @@ canvas.mini{width:100%;display:block;border-radius:8px;background:#fdf3d8}
   <button class="btn btn-sub" id="menuHome">ホームへ</button>
   <div class="rules" style="margin-top:12px">
     <b>役</b>：同じ色の群が合計10の役に分け切れたら消える（5・5はコイン2枚）。同じ数字が3色つながっても消える。<br>
-    群の上のバッジが合計。10・20で分け切れると消えるよ。どろだんごは消去の隣で一緒に消える。
+    群の上のバッジが合計。10・20で分け切れると消えるよ。<br>対戦は先に🪙50枚で勝ち。詰まったらコインの多い方の勝ち（同点は引き分け）。次は数字まで、その先3組は色だけ見えるよ。
   </div>
 </div></div>
 <div id="toast"></div>
@@ -202,7 +222,7 @@ canvas.mini{width:100%;display:block;border-radius:8px;background:#fdf3d8}
   'use strict';
   const W = 6, H = 12;
   const COLORS = ['G', 'R', 'Y'];
-  // cell: null | {c:'G'|'R'|'Y', n:1..5} | {ojama:true}
+  // cell: null | {c:'G'|'R'|'Y', n:1..5}
   function emptyBoard() { return Array.from({ length: H }, () => Array(W).fill(null)); }
   function cloneBoard(b) { return b.map(r => r.slice()); }
   function inB(x, y) { return x >= 0 && x < W && y >= 0 && y < H; }
@@ -213,7 +233,7 @@ canvas.mini{width:100%;display:block;border-radius:8px;background:#fdf3d8}
     const comps = [];
     for (let y=0;y<H;y++) for (let x=0;x<W;x++) {
       const cell = board[y][x];
-      if (!cell || cell.ojama || seen[y][x]) continue;
+      if (!cell || seen[y][x]) continue;
       const comp = [], stack = [[x,y]]; seen[y][x]=true;
       while (stack.length) {
         const [cx,cy] = stack.pop(); comp.push([cx,cy]);
@@ -221,7 +241,7 @@ canvas.mini{width:100%;display:block;border-radius:8px;background:#fdf3d8}
           const nx=cx+dx, ny=cy+dy;
           if (!inB(nx,ny) || seen[ny][nx]) continue;
           const nc = board[ny][nx];
-          if (!nc || nc.ojama || !match(cell, nc)) continue;
+          if (!nc || !match(cell, nc)) continue;
           seen[ny][nx]=true; stack.push([nx,ny]);
         }
       }
@@ -339,16 +359,7 @@ canvas.mini{width:100%;display:block;border-radius:8px;background:#fdf3d8}
       }
     }
     if (!cellSet.size) return null;
-    // ojama adjacent to vanishing cells also clear (no coins).
-    // Snapshot first: ojama must not chain-clear through other ojama.
-    const ojamaCells=[];
-    for (const [x,y] of [...cellSet.values()]) for (const [dx,dy] of DIRS) {
-      const nx=x+dx, ny=y+dy;
-      if (inB(nx,ny) && board[ny][nx] && board[ny][nx].ojama && !cellSet.has(nx+','+ny)) {
-        cellSet.set(nx+','+ny,[nx,ny]); ojamaCells.push([nx,ny]);
-      }
-    }
-    return { cells:[...cellSet.values()], coins, labels, wholeBonus, ojamaCleared:ojamaCells.length };
+    return { cells:[...cellSet.values()], coins, labels, wholeBonus };
   }
 
   function applyGravity(board) {
@@ -417,6 +428,9 @@ canvas.mini{width:100%;display:block;border-radius:8px;background:#fdf3d8}
 <script>
 'use strict';
 const L = window.YDLogic;
+const TARGET_COINS = 50;   // 対戦: 先にこれだけコインを集めたら勝ち
+const REACH_COINS = TARGET_COINS - 10; // リーチ表示はあと10枚以内
+const RULE_VERSION = 2;    // 点数レース化。旧版とは部屋を分ける
 const $ = id => document.getElementById(id);
 const SUPABASE_URL = 'https://dyclzavipuynrpaqaxje.supabase.co';
 const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR5Y2x6YXZpcHV5bnJwYXFheGplIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYzODk2NzIsImV4cCI6MjExMTk2NTY3Mn0.GwrsPCGrNlZVSmiT2WVqwu2qpRjnQ5J7ogKU0xf4stQ';
@@ -481,7 +495,9 @@ const AudioSys = {
     else if(kind==='rot') tone(660,880,0.07,'triangle',0.05);
     else if(kind==='lock') tone(180,90,0.12,'sine',0.16);
     else if(kind==='vanish'){ const base=523*Math.pow(1.122,(chain||1)-1); [0,4,7,12].forEach((s,i)=>tone(base*Math.pow(2,s/12),base*Math.pow(2,s/12),0.22,'triangle',0.11,i*0.055)); }
-    else if(kind==='ojama') tone(140,60,0.25,'sine',0.2);
+    else if(kind==='reach'){ [784,988,1175].forEach((f,i)=>tone(f,f,0.22,'triangle',0.11,i*0.09)); }
+    else if(kind==='oppReach'){ [587,587].forEach((f,i)=>tone(f,f*0.98,0.2,'triangle',0.08,i*0.16)); }
+    else if(kind==='draw'){ [523,523].forEach((f,i)=>tone(f,f,0.35,'triangle',0.11,i*0.2)); }
     else if(kind==='win'){ [523,659,784,1047].forEach((f,i)=>tone(f,f,0.35,'triangle',0.13,i*0.13)); }
     else if(kind==='lose'){ [392,330,262].forEach((f,i)=>tone(f,f*0.97,0.4,'triangle',0.11,i*0.18)); }
   }
@@ -507,14 +523,14 @@ const OFFS=[[0,-1],[1,0],[0,1],[-1,0]];
 class Engine {
   constructor(opts){
     this.isCPU=!!opts.isCPU; this.cpuLevel=opts.cpuLevel||2;
-    this.onAttack=opts.onAttack||(()=>{}); this.onDead=opts.onDead||(()=>{});
+    this.onDead=opts.onDead||(()=>{});
     this.onEvent=opts.onEvent||(()=>{});
     this.reset(opts.seed||((Math.random()*1e9)|0));
   }
   reset(seed){
     this.board=L.emptyBoard(); this.queue=makeQueue(seed);
     this.falling=null; this.state='spawn'; this.timer=0; this.lockTimer=0; this.lockResets=0;
-    this.coins=0; this.score=0; this.pairs=0; this.chain=0; this.pendingOjama=0;
+    this.coins=0; this.score=0; this.pairs=0; this.chain=0;
     this.flash=null; this.popups=[]; this.dead=false; this.aiPlan=null; this.aiTimer=0;
     this.fallMs = this.isCPU ? [0,950,720,520][this.cpuLevel] : 780;
     this.level=1;
@@ -572,27 +588,6 @@ class Engine {
     this.onEvent('lock');
   }
   die(){ if(this.dead) return; this.dead=true; this.state='dead'; this.falling=null; this.onDead(this); }
-  receiveOjama(n){
-    // 相殺は送る側で処理済み想定。ここではキューに積む
-    this.pendingOjama=Math.min(30,this.pendingOjama+n);
-    this.onEvent('ojamaQueue');
-  }
-  dropOjama(){
-    let n=Math.min(this.pendingOjama,18); this.pendingOjama-=n;
-    const cols=[0,1,2,3,4,5].sort(()=>Math.random()-0.5);
-    let i=0, skipped=0;
-    while(n>0){
-      const x=cols[i%6]; i++;
-      let y=0; while(y+1<L.H && !this.board[y+1][x]) y++;
-      if(this.board[y][x]){ // column full: redistribute, die only if board is full
-        if(++skipped>=6){ this.die(); return; }
-        continue;
-      }
-      skipped=0;
-      this.board[y][x]={ojama:true}; n--;
-    }
-    this.onEvent('ojamaDrop');
-  }
   update(dt){
     if(this.dead) return;
     this.popups=this.popups.filter(p=>(p.t+=dt)<900);
@@ -632,16 +627,9 @@ class Engine {
         const cy=v.cells.reduce((a,c)=>a+c[1],0)/v.cells.length;
         this.popups.push({x:cx,y:cy,text:(this.chain>1?this.chain+'れんさ！ ':'')+v.labels.join(' '),t:0});
         this.onEvent('vanish',this.chain,v);
-        if(Game.mode!=='solo'){
-          let send=Math.min(18,gained);
-          const offset=Math.min(send,this.pendingOjama);
-          this.pendingOjama-=offset; send-=offset;
-          if(send>0) this.onAttack(send,this);
-        }
         return;
       }
       // resolve finished
-      if(this.pendingOjama>0 && Game.mode!=='solo'){ this.dropOjama(); if(this.dead) return; }
       // death is spawn/lock blockage only: a full side column is still playable
       this.state='spawn'; this.onEvent('resolved');
     }
@@ -678,13 +666,13 @@ class Engine {
     this.hardDrop();
   }
   snapshot(){
-    return { b:this.board.map(r=>r.map(c=>!c?'.':c.ojama?'o':c.c+c.n).join(',')),
+    return { b:this.board.map(r=>r.map(c=>!c?'.':c.c+c.n).join(',')),
              f:this.falling?{x:this.falling.x,y:this.falling.y,rot:this.falling.rot,p:this.falling.pair.map(c=>c.c+c.n)}:null,
              coins:this.coins, dead:this.dead };
   }
 }
 function boardFromSnapshot(s){
-  return s.b.map(row=>row.split(',').map(v=> v==='.'?null : v==='o'?{ojama:true} : {c:v[0],n:+v[1]}));
+  return s.b.map(row=>row.split(',').map(v=> v==='.'?null : {c:v[0],n:+v[1]}));
 }
 
 /* ---------- rendering ---------- */
@@ -697,16 +685,6 @@ function drawCard(ctx,x,y,s,card,opts){
   const pad=Math.max(1,s*0.045), w=s-pad*2, h=s-pad*2, r=s*0.16;
   ctx.save();
   if(opts.alpha!=null) ctx.globalAlpha=opts.alpha;
-  if(card.ojama){
-    const g=ctx.createRadialGradient(x+s*0.38,y+s*0.34,s*0.08,x+s/2,y+s/2,s*0.55);
-    g.addColorStop(0,'#c9a877'); g.addColorStop(1,'#7d5a33');
-    ctx.fillStyle=g; ctx.beginPath(); ctx.arc(x+s/2,y+s/2,s*0.42,0,Math.PI*2); ctx.fill();
-    ctx.strokeStyle='rgba(90,60,25,.55)'; ctx.lineWidth=Math.max(1,s*0.03); ctx.stroke();
-    ctx.fillStyle='#4a3418';
-    ctx.beginPath(); ctx.arc(x+s*0.4,y+s*0.44,s*0.045,0,Math.PI*2); ctx.arc(x+s*0.6,y+s*0.44,s*0.045,0,Math.PI*2); ctx.fill();
-    ctx.beginPath(); ctx.arc(x+s/2,y+s*0.66,s*0.1,Math.PI*1.15,Math.PI*1.85); ctx.lineWidth=Math.max(1.4,s*0.045); ctx.strokeStyle='#4a3418'; ctx.stroke();
-    ctx.restore(); return;
-  }
   const col=COLORS[card.c];
   const g=ctx.createLinearGradient(x,y,x,y+s);
   g.addColorStop(0,col.top); g.addColorStop(0.55,col.mid); g.addColorStop(1,col.bot);
@@ -766,13 +744,6 @@ function drawBoard(cv,engine,opts){
   }
   const falling=opts.falling!==undefined?opts.falling:(engine?engine.falling:null);
   if(falling && !(engine&&engine.dead)){
-    if(opts.ghost && engine){
-      const gy=engine.ghostY();
-      if(gy!==falling.y){
-        const gf={...falling,y:gy};
-        for(const c of engine.cellsOf(gf)) if(c.y>=0) drawCard(ctx,c.x*s,c.y*s,s,c.card,{alpha:0.28});
-      }
-    }
     const cells=engine?engine.cellsOf(falling):(()=>{const[dx,dy]=OFFS[falling.rot&3];return[{x:falling.x,y:falling.y,card:falling.pair[0]},{x:falling.x+dx,y:falling.y+dy,card:falling.pair[1]}];})();
     for(const c of cells) if(c.y>=0) drawCard(ctx,c.x*s,c.y*s,s,c.card,{});
   }
@@ -793,35 +764,43 @@ function drawBoard(cv,engine,opts){
 function drawNext(){
   const eng=Game.player; if(!eng) return;
   const cv=$('nextCv'),ctx=cv.getContext('2d');ctx.clearRect(0,0,cv.width,cv.height);
-  const pair=eng.queue.peek(0); const s=42;
-  drawCard(ctx,26,2,s,pair[1],{}); drawCard(ctx,26,46,s,pair[0],{});
-  const cv2=$('next2Cv'),ctx2=cv2.getContext('2d');ctx2.clearRect(0,0,cv2.width,cv2.height);
-  const pair2=eng.queue.peek(1);
-  drawCard(ctx2,4,3,40,pair2[0],{back:true}); drawCard(ctx2,48,3,40,pair2[1],{back:true});
+  // 直近の組は数字まで、その先3組は色だけ（裏面）
+  const pair=eng.queue.peek(0); const s=40;
+  drawCard(ctx,26,2,s,pair[1],{}); drawCard(ctx,26,44,s,pair[0],{});
+  ctx.strokeStyle='rgba(216,168,18,.5)';ctx.lineWidth=2;ctx.setLineDash([4,4]);
+  ctx.beginPath();ctx.moveTo(8,90);ctx.lineTo(84,90);ctx.stroke();ctx.setLineDash([]);
+  for(let i=1;i<=3;i++){
+    const p=eng.queue.peek(i); const y=96+(i-1)*34;
+    drawCard(ctx,15,y,30,p[0],{back:true}); drawCard(ctx,47,y,30,p[1],{back:true});
+  }
 }
 
 /* ---------- game control ---------- */
 const Game={
   mode:'solo', player:null, cpu:null, oppBoard:null, oppFalling:null, oppName:'あいて',
+  oppCoins:0, reachMe:false, reachOpp:false,
   running:false, paused:false, over:false, lastTs:0, raf:0, cpuLevel:2, seed:1,
   start(mode,seed){
     this.mode=mode; this.seed=seed||((Math.random()*1e9)|0);
     this.over=false; this.paused=false;
+    this.oppCoins=0; this.reachMe=false; this.reachOpp=false;
     $('banner').classList.add('hidden');
+    document.body.classList.toggle('versus',mode!=='solo');
     this.player=new Engine({seed:this.seed,
-      onAttack:(n)=>{ if(mode==='cpu'&&this.cpu) this.cpu.receiveOjama(n); if(mode==='online') Net.sendAttack(n); },
-      onDead:()=>this.finish(false),
+      onDead:()=>this.onPlayerDead(),
       onEvent:(kind,chain)=>this.onPlayerEvent(kind,chain)});
     this.cpu=null; this.oppBoard=null; this.oppFalling=null;
     if(mode==='cpu'){
       this.cpu=new Engine({seed:this.seed,isCPU:true,cpuLevel:this.cpuLevel,
-        onAttack:(n)=>this.player.receiveOjama(n),
-        onDead:()=>this.finish(true),
-        onEvent:()=>{}});
-      $('oppName').textContent='CPU '+['','よわい','ふつう','つよい'][this.cpuLevel];
+        onDead:()=>this.onOppDead(),
+        onEvent:()=>this.checkRace()});
+      this.oppName='CPU '+['','よわい','ふつう','つよい'][this.cpuLevel];
+      $('oppName').textContent=this.oppName;
+    } else if(mode==='online'){
+      $('oppName').textContent=this.oppName;
     }
+    $('raceOppName').textContent=this.oppName;
     $('oppWrap').classList.toggle('hidden',mode==='solo');
-    $('ojamaBox').classList.toggle('hidden',mode==='solo');
     $('modeTitle').textContent = mode==='solo'?'ひとり':mode==='cpu'?'CPU対戦':'オンライン対戦';
     showScreen('game'); resizeBoard(true);
     $('rematchBtn').disabled=false;
@@ -832,49 +811,105 @@ const Game={
   },
   onPlayerEvent(kind,chain){
     if(kind==='lock') AudioSys.se('lock');
-    else if(kind==='vanish'){ AudioSys.se('vanish',chain); AudioSys.setRate(1.06+Math.min(0.19,(chain-1)*0.06)); }
-    else if(kind==='ojamaDrop') AudioSys.se('ojama');
+    else if(kind==='vanish'){ AudioSys.se('vanish',chain); AudioSys.setRate(1.06+Math.min(0.19,(chain-1)*0.06)); this.checkRace(); }
     else if(kind==='spawn'||kind==='resolved'){ drawNext(); }
     this.updateHud();
   },
+  // 対戦の勝敗判定。CPUはここで確定、オンラインはホストが確定して結果を送る
+  checkRace(){
+    if(this.over || this.mode==='solo' || !this.player) return;
+    const me=this.player.coins, opp=this.mode==='cpu'&&this.cpu?this.cpu.coins:this.oppCoins;
+    if(this.mode==='online' && !Net.isHost){
+      // ゲストはホスト権威の判定を待つ。到達したらすぐ申告する
+      if(me>=TARGET_COINS) Net.sendStateNow();
+      return;
+    }
+    if(me<TARGET_COINS && opp<TARGET_COINS) return;
+    // 同フレームで両者到達したら多い方、同点は引き分け
+    const winner = me===opp ? 'draw' : me>opp ? 'me' : 'opp';
+    this.decide(winner,'target',me,opp);
+  },
+  onPlayerDead(){
+    if(this.mode==='solo'){ this.finish('lose'); return; }
+    const me=this.player.coins, opp=this.mode==='cpu'&&this.cpu?this.cpu.coins:this.oppCoins;
+    if(this.mode==='online' && !Net.isHost){
+      // ゲストはホストの判定を待つ（自分のコインを申告。dead電文が落ちても
+      // 定期stateのdeadフラグでホストが判定する）
+      Net.sendDead(me);
+      $('bannerMsg').textContent='つまった… 判定中';
+      $('rematchBtn').disabled=true;
+      $('banner').classList.remove('hidden');
+      return;
+    }
+    this.decide(me===opp?'draw':me>opp?'me':'opp','clogged',me,opp);
+  },
+  onOppDead(){ // CPUが詰んだ / オンラインで相手が詰んだ申告（ホスト側）
+    if(this.over) return;
+    const me=this.player.coins, opp=this.mode==='cpu'&&this.cpu?this.cpu.coins:this.oppCoins;
+    this.decide(me===opp?'draw':me>opp?'me':'opp','clogged',me,opp);
+  },
+  decide(winner,reason,meCoins,oppCoins){
+    if(this.over) return;
+    if(this.mode==='online' && Net.isHost) Net.sendResult(winner,reason,meCoins,oppCoins);
+    this.finish(winner==='draw'?'draw':winner==='me'?'win':'lose',reason,meCoins,oppCoins);
+  },
   updateHud(){
     if(!this.player) return;
-    $('scorePill').textContent = this.mode==='solo'
-      ? '🪙'+this.player.coins+'  '+this.player.score
-      : '🪙'+this.player.coins;
-    const q=this.player.pendingOjama;
-    $('ojamaQueue').textContent = q>0 ? '🟤×'+q : '－';
-    $('ojamaQueue').style.color = q>0 ? '#c0392b' : '#8a5a2b';
+    if(this.mode==='solo'){
+      $('scorePill').textContent='🪙'+this.player.coins+'  '+this.player.score;
+      return;
+    }
+    const me=this.player.coins;
+    const opp=this.mode==='cpu'&&this.cpu?this.cpu.coins:this.oppCoins;
+    $('raceMeNum').textContent='🪙'+me+'/'+TARGET_COINS;
+    $('raceOppNum').textContent='🪙'+opp+'/'+TARGET_COINS;
+    $('raceMeFill').style.width=Math.min(100,me/TARGET_COINS*100)+'%';
+    $('raceOppFill').style.width=Math.min(100,opp/TARGET_COINS*100)+'%';
+    const rMe=me>=REACH_COINS && me<TARGET_COINS, rOpp=opp>=REACH_COINS && opp<TARGET_COINS;
+    $('raceMe').classList.toggle('reach',rMe);
+    $('raceOpp').classList.toggle('reach',rOpp);
+    if(rMe && !this.reachMe && !this.over) AudioSys.se('reach');
+    if(rOpp && !this.reachOpp && !this.over) AudioSys.se('oppReach');
+    this.reachMe=rMe; this.reachOpp=rOpp;
   },
   loop(ts){
     if(!this.running) return;
     const dt=Math.min(100,ts-this.lastTs); this.lastTs=ts;
     if(!this.paused && !this.over){
       this.player.update(dt);
-      if(this.cpu) this.cpu.update(dt);
-      // danger rate
+      if(this.cpu && !this.over) this.cpu.update(dt);
+      // danger / reach rate
       const h=L.heightOf(this.player.board);
-      if(this.player.state!=='resolve') AudioSys.setRate(1.06+(h>=9?0.1:h>=7?0.05:0));
+      const reach=(this.reachMe||this.reachOpp)?0.05:0;
+      if(this.player.state!=='resolve') AudioSys.setRate(1.06+(h>=9?0.1:h>=7?0.05:0)+reach);
       if(this.mode==='online') Net.maybeSendState(ts);
     }
-    drawBoard($('board'),this.player,{badges:true,ghost:true});
+    drawBoard($('board'),this.player,{badges:true});
     if(this.mode==='cpu'&&this.cpu) drawBoard($('oppCv'),this.cpu,{});
     else if(this.mode==='online'&&this.oppBoard) drawBoard($('oppCv'),null,{board:this.oppBoard,falling:this.oppFalling});
     this.updateHud();
     this.raf=requestAnimationFrame(t=>this.loop(t));
   },
-  finish(won){
+  finish(result,reason,meCoins,oppCoins){
     if(this.over) return; this.over=true;
     AudioSys.playScene('none');
     if(this.mode==='solo'){
       $('bannerMsg').innerHTML='おわり！<br><span style="font-size:22px">🪙'+this.player.coins+'　'+this.player.score+'てん</span>';
       AudioSys.se('lose');
     } else {
-      $('bannerMsg').textContent=won?'かった！🎉':'まけた…';
-      AudioSys.se(won?'win':'lose');
-      if(this.mode==='online' && !won) Net.sendDead();
+      const me=meCoins!=null?meCoins:this.player.coins;
+      const opp=oppCoins!=null?oppCoins:(this.mode==='cpu'&&this.cpu?this.cpu.coins:this.oppCoins);
+      const head=result==='win'?'かった！🎉':result==='draw'?'ひきわけ':'まけた…';
+      const why=reason==='target'?'🪙'+TARGET_COINS+'枚 とうたつ！'
+              : reason==='clogged'?'つまったので コイン勝負'
+              : reason==='disconnect'?'あいてと つうしんが きれました'
+              : reason==='leave'?'あいてが でていきました':'';
+      $('bannerMsg').innerHTML=head+'<br><span style="font-size:24px">🪙'+me+' - '+opp+'</span>'
+        +(why?'<br><span style="font-size:16px">'+why+'</span>':'');
+      AudioSys.se(result==='win'?'win':result==='draw'?'draw':'lose');
     }
     $('rematchBtn').textContent = this.mode==='online' ? 'もういちど（相手待ち）' : 'もういちど';
+    $('rematchBtn').disabled=false;
     $('banner').classList.remove('hidden');
   },
   stop(){ this.running=false; cancelAnimationFrame(this.raf); }
@@ -960,6 +995,7 @@ const Net={
   channel:null, code:null, isHost:false, myName:'ゲスト', oppName:'あいて',
   lastStateSent:0, lastSeen:0, heartbeat:null, helloTimer:null,
   rematchWant:false, oppRematchWant:false, started:false, oppLeft:false, lastSeed:0,
+  lastResult:null, lastResultSent:0,
   inviteUrl(){ return location.origin+location.pathname+'?room='+this.code+'&host='+encodeURIComponent(this.myName); },
   cleanName(n){ return (typeof n==='string'&&n.trim())?n.trim().slice(0,10):'あいて'; },
   async create(name){
@@ -989,7 +1025,7 @@ const Net={
   joinChannel(){
     return new Promise((resolve,reject)=>{
       if(this.channel){ try{sb.removeChannel(this.channel);}catch(e){} }
-      const ch=sb.channel('ydrop-room-'+this.code,{config:{broadcast:{self:false}}});
+      const ch=sb.channel('ydrop-room-v'+RULE_VERSION+'-'+this.code,{config:{broadcast:{self:false}}}); // 旧ルール版とは部屋自体を分ける
       this.channel=ch; this.lastSeen=Date.now();
       ch.on('broadcast',{event:'msg'},({payload})=>this.onMsg(payload));
       ch.subscribe(status=>{
@@ -1008,67 +1044,102 @@ const Net={
       const silent=Date.now()-this.lastSeen;
       if(this.started && Game.mode==='online' && !Game.over && silent>120*1000){
         toast('あいてと つうしんが きれました');
-        this.started=false; Game.finish(true);
+        this.started=false; this.oppLeft=true;
+        if(Game.player && Game.player.dead){
+          // 自分が詰んで判定待ちのまま切断: 分かっているコインで判定
+          const me=Game.player.coins, opp=Game.oppCoins;
+          Game.finish(me===opp?'draw':me>opp?'win':'lose','clogged',me,opp);
+        } else Game.finish('win','disconnect');
+        $('rematchBtn').disabled=true;
       } else if(silent>15*60*1000){
         toast('へやの きげんが きれました'); this.leave(); goHome();
       }
     },10000);
   },
-  send(type,data){ if(this.channel) this.channel.send({type:'broadcast',event:'msg',payload:{type,...data}}).catch(()=>{}); },
+  send(type,data){ if(this.channel) this.channel.send({type:'broadcast',event:'msg',payload:{type,v:RULE_VERSION,...data}}).catch(()=>{}); },
   hostStart(){
     const seed=(Math.random()*1e9)|0;
     this.lastSeed=seed;
-    this.send('start',{seed,name:this.myName});
+    this.send('start',{seed,name:this.myName,target:TARGET_COINS});
     this.beginMatch(seed);
   },
   onMsg(m){
     if(!m||typeof m.type!=='string') return;
     this.lastSeen=Date.now();
-    if(m.type==='hello' && this.isHost){
+    if(m.type==='reject' && !this.isHost){
+      $('lobbyMsg').textContent='バージョンが ちがいます。ページを再読み込みしてね';
+    }
+    else if(m.type==='hello' && this.isHost){
+      if(m.v!==RULE_VERSION){ this.send('reject',{reason:'version'}); return; }
       if(!this.started){
         this.oppName=this.cleanName(m.name); Game.oppName=this.oppName; this.oppLeft=false;
         this.hostStart();
       } else if(Game.mode==='online' && !Game.over){
         // guest missed our start: resend the same seed
-        this.send('start',{seed:this.lastSeed,name:this.myName});
+        this.send('start',{seed:this.lastSeed,name:this.myName,target:TARGET_COINS});
+      } else if(Game.mode==='online' && Game.over){
+        this.resendResult();
       }
     }
     else if(m.type==='start' && !this.isHost && Number.isFinite(m.seed)){
+      if(m.v!==RULE_VERSION || m.target!==TARGET_COINS){
+        $('lobbyMsg').textContent='バージョンが ちがいます。ページを再読み込みしてね'; return;
+      }
       if(this.started && Game.mode==='online' && !Game.over && m.seed===this.lastSeed) return; // duplicate
       this.oppName=this.cleanName(m.name); Game.oppName=this.oppName; this.oppLeft=false;
       this.lastSeed=m.seed;
       this.beginMatch(m.seed);
     }
     else if(m.type==='state' && Game.mode==='online' && validSnapshot(m.s)){
+      if(Game.over){ this.resendResult(); return; } // 結果電文が落ちていたら送り直す
       Game.oppBoard=boardFromSnapshot(m.s);
       Game.oppFalling=m.s.f?{x:m.s.f.x,y:m.s.f.y,rot:m.s.f.rot,pair:m.s.f.p.map(v=>({c:v[0],n:+v[1]}))}:null;
-      $('oppName').textContent=this.oppName+' 🪙'+m.s.coins;
+      // コインは試合中に減らない。古い/順序違いのstateで巻き戻さない（リーチSE再発火防止）
+      Game.oppCoins=Math.max(Game.oppCoins,m.s.coins);
+      if(this.isHost){
+        // ゲストの目標到達・詰みはホストが確定する。dead電文が落ちても
+        // 定期stateのdeadフラグで判定できる
+        if(Game.oppCoins>=TARGET_COINS || (Game.player&&Game.player.coins>=TARGET_COINS)) Game.checkRace();
+        else if(m.s.dead) Game.onOppDead();
+      }
     }
-    else if(m.type==='attack' && Game.mode==='online' && Game.player && !Game.over
-            && Number.isInteger(m.n) && m.n>=1 && m.n<=18){
-      Game.player.receiveOjama(m.n);
+    else if(m.type==='dead' && Game.mode==='online' && this.isHost){
+      if(Game.over){ this.resendResult(); return; }
+      if(Number.isInteger(m.coins) && m.coins>=0 && m.coins<=10000)
+        Game.oppCoins=Math.max(Game.oppCoins,m.coins);
+      if(Game.oppCoins>=TARGET_COINS || (Game.player&&Game.player.coins>=TARGET_COINS)) Game.checkRace();
+      else Game.onOppDead(); // 詰んだ時点のコイン比較をホストが確定する
     }
-    else if(m.type==='dead' && Game.mode==='online'){
-      Game.finish(true);
+    else if(m.type==='result' && Game.mode==='online' && !this.isHost){
+      if(!['host','guest','draw'].includes(m.winner)) return;
+      const sane=v=>Number.isInteger(v)&&v>=0&&v<=10000;
+      const hostCoins=sane(m.hostCoins)?m.hostCoins:Game.oppCoins;
+      const guestCoins=sane(m.guestCoins)?m.guestCoins:(Game.player?Game.player.coins:0);
+      Game.oppCoins=hostCoins;
+      Game.finish(m.winner==='draw'?'draw':m.winner==='guest'?'win':'lose',m.reason,guestCoins,hostCoins);
     }
     else if(m.type==='rematch' && Game.mode==='online'){
       if(this.isHost && this.started && !Game.over){
-        this.send('start',{seed:this.lastSeed,name:this.myName}); // guest missed rematch start
+        this.send('start',{seed:this.lastSeed,name:this.myName,target:TARGET_COINS}); // guest missed rematch start
       } else if(Game.over){
         this.oppRematchWant=true;
         if(this.isHost && this.rematchWant) this.hostStart();
-        else if(!this.rematchWant) $('bannerMsg').textContent='あいてが もういちど！';
+        else {
+          if(this.isHost) this.resendResult();
+          if(!this.rematchWant) $('bannerMsg').textContent='あいてが もういちど！';
+        }
       }
     }
     else if(m.type==='leave'){
       toast('あいてが でていきました');
       this.oppLeft=true; this.started=false;
-      if(Game.mode==='online' && !Game.over) Game.finish(true);
+      if(Game.mode==='online' && !Game.over) Game.finish('win','leave');
       if(Game.mode==='online') $('rematchBtn').disabled=true;
     }
   },
   beginMatch(seed){
     this.started=true; this.rematchWant=false; this.oppRematchWant=false; this.oppLeft=false;
+    this.lastResult=null;
     clearInterval(this.helloTimer);
     $('oppName').textContent=this.oppName;
     $('rematchBtn').disabled=false;
@@ -1087,21 +1158,36 @@ const Net={
     this.lastStateSent=ts;
     this.send('state',{s:Game.player.snapshot()});
   },
-  sendAttack(n){ this.send('attack',{n}); },
-  sendDead(){ this.send('dead',{}); },
+  sendStateNow(){ this.lastStateSent=Date.now(); if(Game.player) this.send('state',{s:Game.player.snapshot()}); },
+  sendDead(coins){ this.send('dead',{coins}); },
+  // ホスト権威の結果通知。winner はホスト視点の 'me'/'opp'/'draw'
+  sendResult(winner,reason,hostCoins,guestCoins){
+    this.lastResult={winner:winner==='me'?'host':winner==='opp'?'guest':'draw',reason,hostCoins,guestCoins};
+    this.lastResultSent=Date.now();
+    this.send('result',this.lastResult);
+  },
+  // 結果電文は再送保証がない。決着後も相手のstate/deadが来たら送り直す（1秒間隔まで）
+  resendResult(){
+    if(!this.isHost || !this.lastResult) return;
+    const now=Date.now();
+    if(now-this.lastResultSent<1000) return;
+    this.lastResultSent=now;
+    this.send('result',this.lastResult);
+  },
   leave(){
     if(this.channel){ this.send('leave',{}); try{sb.removeChannel(this.channel);}catch(e){} this.channel=null; }
     clearInterval(this.heartbeat); clearInterval(this.helloTimer);
-    this.started=false; this.rematchWant=false; this.oppRematchWant=false;
+    this.started=false; this.rematchWant=false; this.oppRematchWant=false; this.lastResult=null;
   }
 };
 function validSnapshot(s){
-  if(!s||!Array.isArray(s.b)||s.b.length!==L.H||!Number.isFinite(s.coins)) return false;
+  if(!s||!Array.isArray(s.b)||s.b.length!==L.H||!Number.isInteger(s.coins)||s.coins<0||s.coins>10000) return false;
+  if(s.dead!==undefined && typeof s.dead!=='boolean') return false;
   for(const row of s.b){
     if(typeof row!=='string') return false;
     const cells=row.split(',');
     if(cells.length!==L.W) return false;
-    for(const v of cells) if(!/^([.]|o|[GRY][1-5])$/.test(v)) return false;
+    for(const v of cells) if(!/^([.]|[GRY][1-5])$/.test(v)) return false;
   }
   if(s.f!==null){
     const f=s.f;
@@ -1115,6 +1201,7 @@ function validSnapshot(s){
 /* ---------- UI wiring ---------- */
 function myName(){ return ($('nameInput').value||'').trim()||'ゲスト'; }
 function goHome(){
+  document.body.classList.remove('versus');
   Game.stop(); AudioSys.setSuspended(false); AudioSys.playScene('title');
   showScreen('home');
 }
