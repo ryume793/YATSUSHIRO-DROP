@@ -271,6 +271,7 @@ body.versus #scorePill{display:none}
   <div class="rules" style="margin-top:10px">
     カード2枚が落ちてくる。同じ色でつながった群が<b>合計10の役に分け切れたら</b>消える（余りがあると消えない！群の合計バッジを見てね）。<br>
     🍅5・5＝コイン2枚／🌿🍅🍊同じ数字3色＝コイン1枚／1色で合計10＝コイン1枚<br>
+    例：3・4・4・4・5＝20でも、5の相方がなく分け切れないので消えない。灰色バッジがその合図。<br>
     対戦は<b>先に🪙50枚</b>集めた方の勝ち！盤が詰まったら、その時点でコインの多い方の勝ち。次は数字まで、その先3組は<b>色だけ</b>見えるよ。
   </div>
 </div></div>
@@ -281,7 +282,7 @@ body.versus #scorePill{display:none}
   <button class="btn btn-sub" id="menuHome">ホームへ</button>
   <div class="rules" style="margin-top:12px">
     <b>役</b>：同じ色の群が合計10の役に分け切れたら消える（5・5はコイン2枚）。同じ数字が3色つながっても消える。<br>
-    群の上のバッジが合計。10・20で分け切れると消えるよ。<br>対戦は先に🪙50枚で勝ち。詰まったらコインの多い方の勝ち（同点は引き分け）。次は数字まで、その先3組は色だけ見えるよ。
+    群の上のバッジが合計。10・20で分け切れると消えるよ。<br>例：3・4・4・4・5＝20でも、5の相方がなく分け切れないので消えない。灰色バッジがその合図。<br>対戦は先に🪙50枚で勝ち。詰まったらコインの多い方の勝ち（同点は引き分け）。次は数字まで、その先3組は色だけ見えるよ。
   </div>
 </div></div>
 <div id="toast"></div>
@@ -476,7 +477,8 @@ body.versus #scorePill{display:none}
   function heightOf(board){ let h=0; for(let y=0;y<H;y++) if(board[y].some(c=>c)){h=H-y;break;} return h; }
   function colHeights(board){ const hs=[]; for(let x=0;x<W;x++){let h=0;for(let y=0;y<H;y++)if(board[y][x]){h=H-y;break;}hs.push(h);} return hs; }
 
-  // group sums for UI badges: [{x,y,sum,color,size,ready}] ready=partitions fully (will vanish)
+  // group sums for UI badges: [{x,y,sum,color,size,ready,stuck}]
+  // ready=partitions fully (will vanish); stuck=sum is a multiple of 10 but cannot partition (will NOT vanish)
   function groupSums(board){
     const out=[];
     for (const comp of components(board,(a,b)=>a.c===b.c)) {
@@ -484,8 +486,9 @@ body.versus #scorePill{display:none}
       const nums=comp.map(([x,y])=>board[y][x].n);
       const sum=nums.reduce((a,v)=>a+v,0);
       const top=comp.slice().sort((a,b)=>a[1]-b[1]||a[0]-b[0])[0];
+      const ready = sum%10===0 && partitionCoins(nums)>0;
       out.push({x:top[0],y:top[1],sum,color:board[top[1]][top[0]].c,size:comp.length,
-                ready: sum%10===0 && partitionCoins(nums)>0});
+                ready, stuck: sum%10===0 && !ready});
     }
     return out;
   }
@@ -1044,12 +1047,22 @@ function drawBoard(cv,engine,opts){
     for(const g of L.groupSums(board)){
       if(g.sum<4) continue;
       const bx=(g.x+1)*s-2, by=g.y*s+2, r=Math.max(9,s*0.21);
-      ctx.beginPath();ctx.arc(bx-r*0.6,by+r*0.6,r,0,Math.PI*2);
-      ctx.fillStyle=g.ready?'#e03327':'rgba(255,254,249,.94)'; ctx.fill();
-      ctx.strokeStyle='#b35c14';ctx.lineWidth=1.6;ctx.stroke();
+      const cx=bx-r*0.6, cy=by+r*0.6;
+      ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);
+      // ready=red (vanishes) / stuck=grey+diagonal hatch (multiple of 10 but cannot partition) / else white
+      ctx.fillStyle=g.ready?'#e03327':g.stuck?'#9b958c':'rgba(255,254,249,.94)'; ctx.fill();
+      if(g.stuck){
+        ctx.save();ctx.clip();
+        ctx.strokeStyle='rgba(70,64,56,.55)';ctx.lineWidth=Math.max(1.6,r*0.16);
+        for(let d=-2;d<=2;d++){ctx.beginPath();ctx.moveTo(cx-r+d*r*0.55,cy+r);ctx.lineTo(cx+r+d*r*0.55,cy-r);ctx.stroke();}
+        ctx.restore();
+        ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);
+      }
+      ctx.strokeStyle=g.stuck?'#5f594f':'#b35c14';ctx.lineWidth=1.6;ctx.stroke();
       ctx.font='900 '+Math.round(r*1.05)+'px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
-      ctx.fillStyle=g.ready?'#fff':'#b35c14';
-      ctx.fillText(g.sum,bx-r*0.6,by+r*0.62);
+      if(g.stuck){ctx.lineWidth=3;ctx.strokeStyle='rgba(70,64,56,.85)';ctx.strokeText(g.sum,cx,cy+r*0.02);}
+      ctx.fillStyle=(g.ready||g.stuck)?'#fff':'#b35c14';
+      ctx.fillText(g.sum,cx,cy+r*0.02);
     }
   }
   const falling=opts.falling!==undefined?opts.falling:(engine?engine.falling:null);
