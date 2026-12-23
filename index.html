@@ -510,6 +510,235 @@ $('copyCode').onclick = async () => { try { await navigator.clipboard.writeText(
 let toastTimer=null;
 function toast(msg){ const t=$('toast'); t.textContent=msg; t.style.opacity=1; clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.style.opacity=0,1800); }
 
+/* ---------- game music v3: 新規作曲 + 高さ連動の段階音楽 ----------
+   8小節ループ Am7-Fmaj7-Cmaj7-G6-Am7-Fmaj7-Dm7-E7。
+   積み上がり高さで段階が上がる: テンポ96→108→121→134BPM、
+   層(シェイカー/ブラシ/コンピング/アルペジオ/ウッドブロック)が増える。
+   テンポと層の量は連続値で滑らかに遷移する。音符データは
+   music-v3/compose.py と同一(試聴WAV生成元)。 */
+const GMUSIC = {
+  chords:[[45,[57,60,64,67]],[41,[53,57,60,64]],[48,[55,60,64,71]],[43,[55,59,62,64]],
+          [45,[57,60,64,67]],[41,[53,57,60,64]],[50,[57,60,62,65]],[40,[56,59,62,64]]],
+  melody:[[0,0,76,3],[0,3,72,3],[0,6,69,2],[0,8,71,3],[0,11,72,3],[0,14,76,2],
+          [1,0,77,3],[1,3,76,3],[1,6,72,2],[1,8,69,4],[1,12,72,4],
+          [2,0,76,3],[2,3,79,3],[2,6,76,2],[2,8,74,3],[2,11,72,3],[2,14,74,2],
+          [3,0,74,3],[3,3,71,3],[3,6,67,2],[3,8,71,4],[3,12,74,2],[3,14,71,2],
+          [4,0,69,2],[4,2,72,2],[4,4,76,2],[4,6,79,2],[4,8,76,3],[4,11,72,3],[4,14,74,2],
+          [5,0,77,3],[5,3,81,3],[5,6,79,2],[5,8,77,3],[5,11,76,3],[5,14,72,2],
+          [6,0,77,3],[6,3,76,3],[6,6,74,2],[6,8,77,3],[6,11,81,3],[6,14,79,2],
+          [7,0,76,3],[7,3,74,3],[7,6,71,2],[7,8,68,4],[7,12,71,2],[7,14,74,2]],
+  stageBpm:[96,108,121,134],
+  playing:false, step:0, nextTime:0, timer:null,
+  bpm:96, level:0, targetStage:0, reachBoost:0, fillSteps:0,
+  gain:null, bus:null, verb:null, noiseBuf:null,
+  freq(m){ return 440*Math.pow(2,(m-69)/12); },
+  init(ctx){
+    if(this.gain) return;
+    const comp=ctx.createDynamicsCompressor();
+    // 段階3+フィルでもピークが1.0を超えない設定(オフライン実測 peak0.86/RMS-17.4dB)
+    comp.threshold.value=-14; comp.ratio.value=8; comp.knee.value=18;
+    comp.attack.value=0.001; comp.release.value=0.2; comp.connect(ctx.destination);
+    this.gain=ctx.createGain(); this.gain.gain.value=0.8; this.gain.connect(comp);
+    // warm reverb (generated impulse)
+    const len=Math.floor(ctx.sampleRate*1.6), ir=ctx.createBuffer(2,len,ctx.sampleRate);
+    for(let c=0;c<2;c++){ const d=ir.getChannelData(c);
+      for(let i=0;i<len;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.6); }
+    this.verb=ctx.createConvolver(); this.verb.buffer=ir;
+    const wet=ctx.createGain(); wet.gain.value=0.16;
+    const vlp=ctx.createBiquadFilter(); vlp.type='lowpass'; vlp.frequency.value=3000;
+    this.verb.connect(vlp).connect(wet).connect(this.gain); // 残響もマスター経由で圧縮
+    const nb=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate), nd=nb.getChannelData(0);
+    for(let i=0;i<nd.length;i++) nd[i]=Math.random()*2-1;
+    this.noiseBuf=nb;
+    this.melodyAt={};
+    for(const [b,s,m,ln] of this.melody) (this.melodyAt[b*16+s]=this.melodyAt[b*16+s]||[]).push([m,ln]);
+  },
+  // fresh=true: 新しい試合(先頭小節・段階リセット)。false: メニュー/背景/音ONからの
+  // 再開で、ステップ・テンポ・層の量を保ったまま続きから鳴らす。
+  // 音は毎回新しいセッションバス経由。停止時はそのバスをフェードして切り離すので、
+  // スケジュール済みの旧音(パッド最大約3秒)が再開時に蘇って重なることがない。
+  start(ctx,fresh){
+    if(!ctx) return;
+    this.init(ctx);
+    if(this.playing && !fresh) return;
+    if(this.playing) this.stop(ctx);
+    if(fresh){ this.step=0; this.bpm=this.stageBpm[this.targetStage];
+      this.level=this.targetStage; this.fillSteps=0; }
+    this.playing=true; this.nextTime=ctx.currentTime+0.06;
+    const bus=ctx.createGain();
+    bus.gain.setValueAtTime(0.0001,ctx.currentTime);
+    bus.gain.exponentialRampToValueAtTime(1.0,ctx.currentTime+(fresh?0.35:0.2));
+    bus.connect(this.gain); bus.connect(this.verb);
+    this.bus=bus;
+    this.timer=setInterval(()=>this.schedule(ctx),25);
+    this.schedule(ctx);
+  },
+  stop(ctx){
+    if(!this.playing) return;
+    this.playing=false; clearInterval(this.timer); this.timer=null;
+    const bus=this.bus; this.bus=null;
+    if(ctx&&bus){ const g=bus.gain, t=ctx.currentTime;
+      if(g.cancelAndHoldAtTime) g.cancelAndHoldAtTime(t);
+      else { g.cancelScheduledValues(t); g.setValueAtTime(Math.max(g.value,0.0001),t); }
+      g.exponentialRampToValueAtTime(0.0001,t+0.12);
+      setTimeout(()=>{ try{ bus.disconnect(); }catch(e){} },220); }
+  },
+  // 高さ(0..12)とリーチから目標段階を決める。下降時はヒステリシスでばたつき防止
+  setDanger(h,reach){
+    let st = h>=10?3 : h>=8?2 : h>=5?1 : 0;
+    if(st<this.targetStage){ // 下がる時はしきい値より1低くなるまで保持(4/7/9では下がらない)
+      const need=[0,3,6,8][this.targetStage];
+      if(h>need) st=this.targetStage;
+    }
+    this.targetStage=st;
+    this.reachBoost=reach?1:0;
+  },
+  chainFill(chain){ if(chain>=2 && this.playing) this.fillSteps=Math.max(this.fillSteps,16); },
+  targets(){
+    return { bpm:this.stageBpm[this.targetStage]+(this.reachBoost?5:0),
+             level:Math.min(3,this.targetStage+(this.reachBoost?0.45:0)) };
+  },
+  schedule(ctx){
+    if(!this.playing) return;
+    const tg=this.targets();
+    if(this.nextTime < ctx.currentTime-0.02){
+      // メインスレッド遅延で過去に取り残されたら、過ぎたステップを飛ばして
+      // 現在位置へ追いつく(過去の音を一斉に鳴らすバースト防止)。
+      // テンポ・層も過ぎた分だけ目標へ寄せておく。
+      const stepDur=60/this.bpm/4;
+      const missed=Math.ceil((ctx.currentTime+0.03-this.nextTime)/stepDur);
+      const kB=Math.pow(1-(tg.bpm>this.bpm?0.08:0.045),missed);
+      const kL=Math.pow(1-(tg.level>this.level?0.08:0.045),missed);
+      this.bpm=tg.bpm-(tg.bpm-this.bpm)*kB;
+      this.level=tg.level-(tg.level-this.level)*kL;
+      this.step=(this.step+missed)%128;
+      this.nextTime+=missed*stepDur;
+      if(this.fillSteps>0) this.fillSteps=Math.max(0,this.fillSteps-missed);
+    }
+    while(this.nextTime < ctx.currentTime+0.14){
+      this.playStep(ctx,this.step,this.nextTime);
+      // テンポ・層は連続値で目標へ滑らかに寄せる。
+      // 危険への上昇は速く(0.08/ステップ)、落ち着く下降はゆっくり(0.045)。
+      this.bpm += (tg.bpm-this.bpm)*(tg.bpm>this.bpm?0.08:0.045);
+      this.level += (tg.level-this.level)*(tg.level>this.level?0.08:0.045);
+      this.nextTime += 60/this.bpm/4;
+      this.step=(this.step+1)%128;
+      if(this.fillSteps>0) this.fillSteps--;
+    }
+  },
+  // 層の量: levelがしきい値を超えた分だけ 0..1
+  amt(th){ return Math.min(1,Math.max(0,this.level-th+1)); },
+  env(ctx,t,peak,decay){
+    const g=ctx.createGain();
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.exponentialRampToValueAtTime(Math.max(peak,0.0002),t+0.006);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+decay);
+    // セッションバス経由(バスがドライ+残響へ送る)。停止でバスごと消える
+    if(this.bus) g.connect(this.bus);
+    else { g.connect(this.gain); g.connect(this.verb); }
+    return g;
+  },
+  tone(ctx,m,t,vel,decay,type,lpFreq,pan){
+    const o=ctx.createOscillator(); o.type=type||'sine'; o.frequency.value=this.freq(m);
+    let node=o;
+    if(lpFreq){ const f=ctx.createBiquadFilter(); f.type='lowpass'; f.frequency.value=lpFreq;
+      o.connect(f); node=f; }
+    const g=this.env(ctx,t,vel,decay);
+    if(pan&&ctx.createStereoPanner){ const p=ctx.createStereoPanner(); p.pan.value=pan;
+      node.connect(p).connect(g); } else node.connect(g);
+    o.start(t); o.stop(t+decay+0.05);
+  },
+  marimba(ctx,m,t,vel){
+    this.tone(ctx,m,t,vel*0.34,0.85,'sine',5200,0);
+    this.tone(ctx,m+24,t,vel*0.045,0.22,'sine',5200,0);       // 4倍音(木の芯)
+    this.tone(ctx,m+12,t,vel*0.10,0.5,'triangle',4200,0.05);  // 胴鳴り
+  },
+  noise(ctx,t,vel,decay,type,freq,q,pan){
+    const src=ctx.createBufferSource(); src.buffer=this.noiseBuf; src.loop=true;
+    const f=ctx.createBiquadFilter(); f.type=type; f.frequency.value=freq; f.Q.value=q||0.8;
+    const g=this.env(ctx,t,vel,decay);
+    src.connect(f);
+    if(pan&&ctx.createStereoPanner){ const p=ctx.createStereoPanner(); p.pan.value=pan;
+      f.connect(p).connect(g); } else f.connect(g);
+    src.start(t,Math.random()*0.5); src.stop(t+decay+0.05);
+  },
+  kick(ctx,t,vel){
+    const o=ctx.createOscillator(), g=this.env(ctx,t,vel*0.5,0.16);
+    o.type='sine';
+    o.frequency.setValueAtTime(96,t);
+    o.frequency.exponentialRampToValueAtTime(47,t+0.09);
+    o.connect(g); o.start(t); o.stop(t+0.22);
+  },
+  playStep(ctx,step,t){
+    const bar=(step/16)|0, s=step%16, lv=this.level;
+    const [root,tones]=this.chords[bar];
+    const nxt=this.chords[(bar+1)%8][0];
+    const stepDur=60/this.bpm/4;
+    // melody
+    const mel=this.melodyAt[step];
+    if(mel) for(const [m] of mel) this.marimba(ctx,m,t,s===0?1.0:0.92);
+    // pad (低段階で主役、高段階で薄く)
+    if(s===0){
+      const pg=0.16*(1-0.55*Math.min(1,lv/3));
+      tones.forEach((m,j)=>{
+        const o=ctx.createOscillator(); o.type='triangle'; o.frequency.value=this.freq(m);
+        const f=ctx.createBiquadFilter(); f.type='lowpass'; f.frequency.value=3400;
+        const g=ctx.createGain(), tt=t+j*0.02, dur=stepDur*16;
+        g.gain.setValueAtTime(0.0001,tt);
+        g.gain.exponentialRampToValueAtTime(pg,tt+0.28);
+        g.gain.setValueAtTime(pg,tt+dur*0.75);
+        g.gain.exponentialRampToValueAtTime(0.0001,tt+dur+0.35);
+        o.connect(f).connect(g);
+        if(this.bus) g.connect(this.bus);
+        else { g.connect(this.gain); g.connect(this.verb); }
+        o.start(tt); o.stop(tt+dur+0.45);
+      });
+    }
+    // bass: 段階で密度が増える
+    const bassAt=(m,vel,dec)=>this.tone(ctx,m,t,vel*0.42,dec,'triangle',850,-0.08);
+    if(lv<0.5){ if(s===0) bassAt(root,0.95,1.5); if(s===8) bassAt(root+7,0.7,1.2); }
+    else if(lv<1.5){
+      if(s===0) bassAt(root,1.0,0.9); if(s===4) bassAt(root+7,0.75,0.7);
+      if(s===8) bassAt(bar%2?root+12:root,0.85,0.8);
+      if(s===12) bassAt(Math.abs(nxt-root)>2?nxt-1:root+7,0.7,0.7);
+    } else if(lv<2.5){
+      if(s%2===0) bassAt(root+[0,0,7,0,12,0,7,10][s/2],s%4===0?0.9:0.65,0.42);
+    } else {
+      if(s%2===0) bassAt(root+(s%4===2?12:0),s%4===0?0.95:0.7,0.38);
+      if(s===14) bassAt(Math.abs(nxt-root)>2?nxt-1:root+10,0.65,0.35);
+    }
+    // comping (stage>=1)
+    const compAmt=this.amt(1);
+    if(compAmt>0.02 && (s===4||s===12||(lv>=1.5&&s===14)))
+      tones.forEach((m,j)=>this.tone(ctx,m,t+j*0.011,0.075*compAmt,0.55,'triangle',4800,0.16));
+    // arpeggio 16分 (stage>=2)
+    const arpAmt=this.amt(2);
+    if(arpAmt>0.02){
+      const pat=[0,1,2,3,2,1,2,3,0,1,2,3,3,2,1,2];
+      this.tone(ctx,tones[pat[s]]+12,t,0.085*arpAmt*(s%2?0.75:1),0.34,'triangle',5000,-0.22);
+    }
+    // percussion
+    const sh8=this.amt(1), sh16=this.amt(2);
+    if(s%4===0) this.noise(ctx,t,0.028+0.05*sh8,0.05,'highpass',5200,0.7,0.14);
+    else if(s%2===0 && sh8>0.02) this.noise(ctx,t,0.075*sh8,0.05,'highpass',5200,0.7,0.14);
+    else if(sh16>0.02) this.noise(ctx,t,0.045*sh16,0.04,'highpass',6400,0.7,0.14);
+    if((s===4||s===12)&&sh8>0.02) this.noise(ctx,t,0.09*sh8,0.14,'bandpass',3200,0.6,0.08);
+    if(s===0) this.kick(ctx,t,0.55+0.4*Math.min(1,lv));
+    if(s===8&&lv>0.4) this.kick(ctx,t,0.85*Math.min(1,lv));
+    if(s===14&&lv>=1.8) this.kick(ctx,t,0.5);
+    if(s===6&&lv>=2.6) this.kick(ctx,t,0.45);
+    // woodblock 16分裏? 8分 (stage3)
+    const wbAmt=this.amt(3);
+    if(wbAmt>0.02&&s%2===0)
+      this.tone(ctx,(s/2)%2===0?84:79,t,0.11*wbAmt,0.09,'sine',4200,-0.18);
+    // 連鎖フィル: 次の1小節だけきらめきアルペジオ上行
+    if(this.fillSteps>0&&s%2===0){
+      const scale=[72,76,79,84,79,76,72,76];
+      this.tone(ctx,scale[(s/2)%8],t,0.06,0.3,'sine',5600,0.2);
+    }
+  }
+};
+
 /* ---------- audio ---------- */
 const store = {
   get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } },
@@ -517,7 +746,7 @@ const store = {
 };
 const AudioSys = {
   on: store.get('yd_sound') !== '0',
-  ctx:null, titleEl:null, gameEl:null, scene:'none', suspended:false,
+  ctx:null, titleEl:null, scene:'none', suspended:false,
   init(){
     if (this.ctx) { if (this.ctx.state!=='running') this.ctx.resume().catch(()=>{}); return; }
     try { this.ctx = new (window.AudioContext||window.webkitAudioContext)(); } catch(e){}
@@ -526,21 +755,20 @@ const AudioSys = {
       const s2=document.createElement('source'); s2.src=base+'.mp3'+(ver||''); s2.type='audio/mpeg';
       a.append(s1,s2); a.volume=0.55; return a; };
     this.titleEl = mk('bgm-title98-loop');
-    this.gameEl = mk('bgm-game92-loop','?v=20261223band'); // ほのぼのバンド版92BPM（ファイル名は旧来のまま）
-    this.gameEl.preservesPitch=false; this.gameEl.mozPreservesPitch=false; this.gameEl.webkitPreservesPitch=false;
-    this.gameEl.playbackRate=1.0; // 92BPMそのまま（通常速度）
+    // ゲーム曲は GMUSIC シーケンサー(高さ連動の段階音楽)
   },
-  playScene(scene){
+  playScene(scene,fresh){
     this.scene=scene; if(!this.titleEl) return;
-    const t=this.titleEl, g=this.gameEl;
-    if(!this.on || this.suspended || document.hidden){ t.pause(); g.pause(); return; }
-    if(scene==='title'){ g.pause(); t.play().catch(()=>{}); }
-    else if(scene==='game'){ t.pause(); g.play().catch(()=>{}); }
-    else { t.pause(); g.pause(); }
+    const t=this.titleEl;
+    if(!this.on || this.suspended || document.hidden){ t.pause(); GMUSIC.stop(this.ctx); return; }
+    if(scene==='title'){ GMUSIC.stop(this.ctx); t.play().catch(()=>{}); }
+    else if(scene==='game'){ t.pause(); if(this.ctx&&this.ctx.state!=='running') this.ctx.resume().catch(()=>{}); GMUSIC.start(this.ctx,fresh); }
+    else { t.pause(); GMUSIC.stop(this.ctx); }
   },
   // menu / background: stop BGM without forgetting the scene, resume on return
   setSuspended(v){ this.suspended=v; this.playScene(this.scene); },
-  setRate(r){ if(this.gameEl) this.gameEl.playbackRate=Math.min(1.12,Math.max(1.0,r)); }, // 上限1.12（92→約103BPM）
+  setDanger(h,reach){ GMUSIC.setDanger(h,reach); },
+  chainFill(chain){ GMUSIC.chainFill(chain); },
   toggle(){ this.on=!this.on; store.set('yd_sound', this.on?'1':'0'); this.playScene(this.scene); updateSoundBtn(); },
   se(kind, chain){
     if(!this.on || !this.ctx) return;
@@ -567,10 +795,12 @@ const AudioSys = {
 };
 function updateSoundBtn(){ const t=AudioSys.on?'🔊':'🔇'; $('soundBtn').textContent=t; $('homeSoundBtn').textContent=t; }
 document.addEventListener('visibilitychange',()=>{
-  if(document.hidden){ if(AudioSys.titleEl){ AudioSys.titleEl.pause(); AudioSys.gameEl.pause(); } }
+  if(document.hidden){ if(AudioSys.titleEl){ AudioSys.titleEl.pause(); } GMUSIC.stop(AudioSys.ctx); }
   else { Net.lastSeen=Date.now(); AudioSys.playScene(AudioSys.scene); }
 });
-window.addEventListener('pagehide',()=>{ if(AudioSys.titleEl){ AudioSys.titleEl.pause(); AudioSys.gameEl.pause(); } });
+window.addEventListener('pagehide',()=>{ if(AudioSys.titleEl){ AudioSys.titleEl.pause(); } GMUSIC.stop(AudioSys.ctx); });
+// bfcacheから戻った時は止めた場面の音楽を再開する(メニュー中/音OFFはplayScene側で抑止)
+window.addEventListener('pageshow',()=>{ if(!document.hidden) AudioSys.playScene(AudioSys.scene); });
 
 /* ---------- piece sequence (seeded, same for both online) ---------- */
 function mulberry(seed){ return function(){ seed|=0; seed=seed+0x6D2B79F5|0; let t=Math.imul(seed^seed>>>15,1|seed); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
@@ -867,14 +1097,15 @@ const Game={
     $('modeTitle').textContent = mode==='solo'?'ひとり':mode==='cpu'?'CPU対戦':'オンライン対戦';
     showScreen('game'); resizeBoard(true);
     $('rematchBtn').disabled=false;
-    AudioSys.setSuspended(false); AudioSys.playScene('game'); AudioSys.setRate(1.0);
+    GMUSIC.targetStage=0; GMUSIC.reachBoost=0;
+    AudioSys.suspended=false; AudioSys.playScene('game',true); // 新規試合は先頭小節・段階0から
     this.running=true; this.lastTs=performance.now();
     cancelAnimationFrame(this.raf); this.loop(this.lastTs);
     drawNext(); this.updateHud();
   },
   onPlayerEvent(kind,chain){
     if(kind==='lock') AudioSys.se('lock');
-    else if(kind==='vanish'){ AudioSys.se('vanish',chain); AudioSys.setRate(1.0+Math.min(0.07,(chain-1)*0.02)); this.checkRace(); }
+    else if(kind==='vanish'){ AudioSys.se('vanish',chain); AudioSys.chainFill(chain); this.checkRace(); }
     else if(kind==='spawn'||kind==='resolved'){ drawNext(); }
     this.updateHud();
   },
@@ -943,8 +1174,7 @@ const Game={
       if(this.cpu && !this.over) this.cpu.update(dt);
       // danger / reach rate
       const h=L.heightOf(this.player.board);
-      const reach=(this.reachMe||this.reachOpp)?0.03:0;
-      if(this.player.state!=='resolve') AudioSys.setRate(1.0+(h>=9?0.06:h>=7?0.03:0)+reach);
+      AudioSys.setDanger(h, !!(this.reachMe||this.reachOpp));
       if(this.mode==='online') Net.maybeSendState(ts);
     }
     drawBoard($('board'),this.player,{badges:true});
@@ -1267,7 +1497,7 @@ function myName(){ return ($('nameInput').value||'').trim()||'ゲスト'; }
 function goHome(){
   document.body.classList.remove('versus');
   ['cpuOverlay','onlineOverlay','rulesOverlay'].forEach(id=>$(id).classList.add('hidden'));
-  Game.stop(); AudioSys.setSuspended(false); AudioSys.playScene('title');
+  Game.stop(); AudioSys.suspended=false; AudioSys.playScene('title');
   showScreen('home');
 }
 $('soloBtn').onclick=()=>Game.start('solo');
@@ -1302,9 +1532,9 @@ $('menuBtn').onclick=()=>{ Game.paused=Game.mode!=='online'; AudioSys.setSuspend
 $('menuClose').onclick=()=>{ Game.paused=false; AudioSys.setSuspended(false); $('menuOverlay').classList.add('hidden'); };
 $('menuResume').onclick=()=>$('menuClose').onclick();
 $('menuRestart').onclick=()=>{
-  $('menuOverlay').classList.add('hidden'); Game.paused=false; AudioSys.setSuspended(false);
-  if(Game.mode==='online'){ toast('オンラインでは つかえません'); return; }
-  Game.start(Game.mode);
+  $('menuOverlay').classList.add('hidden'); Game.paused=false;
+  if(Game.mode==='online'){ AudioSys.setSuspended(false); toast('オンラインでは つかえません'); return; }
+  Game.start(Game.mode); // 音楽も段階0・先頭小節から(Game.start側でfresh開始)
 };
 $('menuHome').onclick=()=>{ $('menuOverlay').classList.add('hidden'); Game.paused=false; if(Game.mode==='online') Net.leave(); goHome(); };
 $('bannerMenuBtn').onclick=()=>{ if(Game.mode==='online') Net.leave(); goHome(); };
