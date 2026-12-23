@@ -526,9 +526,9 @@ const AudioSys = {
       const s2=document.createElement('source'); s2.src=base+'.mp3'+(ver||''); s2.type='audio/mpeg';
       a.append(s1,s2); a.volume=0.55; return a; };
     this.titleEl = mk('bgm-title98-loop');
-    this.gameEl = mk('bgm-game92-loop','?v=20261223marimba'); // マリンバ版86BPM（ファイル名は旧来のまま）
+    this.gameEl = mk('bgm-game92-loop','?v=20261223band'); // ほのぼのバンド版92BPM（ファイル名は旧来のまま）
     this.gameEl.preservesPitch=false; this.gameEl.mozPreservesPitch=false; this.gameEl.webkitPreservesPitch=false;
-    this.gameEl.playbackRate=1.0; // 86BPMマリンバ版そのまま（通常速度）
+    this.gameEl.playbackRate=1.0; // 92BPMそのまま（通常速度）
   },
   playScene(scene){
     this.scene=scene; if(!this.titleEl) return;
@@ -540,7 +540,7 @@ const AudioSys = {
   },
   // menu / background: stop BGM without forgetting the scene, resume on return
   setSuspended(v){ this.suspended=v; this.playScene(this.scene); },
-  setRate(r){ if(this.gameEl) this.gameEl.playbackRate=Math.min(1.12,Math.max(1.0,r)); }, // 上限1.12（86→約96BPM）
+  setRate(r){ if(this.gameEl) this.gameEl.playbackRate=Math.min(1.12,Math.max(1.0,r)); }, // 上限1.12（92→約103BPM）
   toggle(){ this.on=!this.on; store.set('yd_sound', this.on?'1':'0'); this.playScene(this.scene); updateSoundBtn(); },
   se(kind, chain){
     if(!this.on || !this.ctx) return;
